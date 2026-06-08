@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DealHunt – Amazon Great Deals Daily</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+<style>
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:#0d0d0d;
+  color:#f2f2f2;
+  font-family:'Nunito',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:#111}
+::-webkit-scrollbar-thumb{background:#333;border-radius:4px}
+
+/* ===== VARIABLES ===== */
+:root{
+  --gold:#FFB300;
+  --gold2:#FF8C00;
+  --red:#FF3D3D;
+  --green:#00E676;
+  --bg:#0d0d0d;
+  --surface:#161616;
+  --surface2:#1e1e1e;
+  --border:rgba(255,179,0,0.12);
+  --text:#f2f2f2;
+  --muted:#777;
+  --radius:14px;
+}
+
+/* ===== NOISE TEXTURE OVERLAY ===== */
+body::after{
+  content:'';
+  position:fixed;inset:0;pointer-events:none;z-index:9999;
+  opacity:.025;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:200px;
+}
+
+/* ===== GLOW BG ===== */
+.bg-glow{
+  position:fixed;top:-20%;left:50%;transform:translateX(-50%);
+  width:800px;height:400px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(255,179,0,0.07) 0%,transparent 70%);
+  pointer-events:none;z-index:0;
+}
+
+/* ===== HEADER ===== */
+header{
+  position:sticky;top:0;z-index:300;
+  background:rgba(13,13,13,0.9);
+  backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);
+}
+.header-inner{
+  max-width:1280px;margin:0 auto;
+  display:flex;align-items:center;gap:14px;
+  padding:0 24px;height:66px;
+}
+
+/* Logo */
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0}
+.logo-badge{
+  width:42px;height:42px;border-radius:12px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;
+  box-shadow:0 0 20px rgba(255,179,0,0.35);
+  flex-shrink:0;
+}
+.logo-words{line-height:1}
+.logo-words .top{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:26px;letter-spacing:2px;color:#fff;
+}
+.logo-words .top span{color:var(--gold)}
+.logo-words .bot{font-size:9px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;opacity:.75}
+
+/* Search */
+.search-box{flex:1;max-width:480px;position:relative}
+.search-box svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.4;pointer-events:none}
+#searchInput{
+  width:100%;padding:10px 14px 10px 40px;
+  background:rgba(255,255,255,0.055);
+  border:1px solid rgba(255,179,0,0.18);
+  border-radius:10px;color:#f2f2f2;
+  font-size:14px;font-family:'Nunito',sans-serif;outline:none;
+  transition:border .2s;
+}
+#searchInput:focus{border-color:rgba(255,179,0,.45)}
+#searchInput::placeholder{color:#555}
+
+/* Sort */
+#sortSel{
+  padding:9px 12px;
+  background:rgba(255,255,255,0.055);
+  border:1px solid rgba(255,179,0,0.18);
+  border-radius:9px;color:#f2f2f2;
+  font-size:13px;font-family:'Nunito',sans-serif;
+  cursor:pointer;outline:none;flex-shrink:0;
+}
+
+/* Header buttons */
+.hbtn{
+  padding:9px 16px;border-radius:9px;font-size:13px;font-weight:700;
+  cursor:pointer;font-family:'Nunito',sans-serif;white-space:nowrap;
+  transition:all .2s;border:none;flex-shrink:0;
+}
+.hbtn-outline{background:rgba(255,179,0,.09);border:1px solid rgba(255,179,0,.3)!important;color:var(--gold)}
+.hbtn-outline:hover{background:rgba(255,179,0,.18)}
+.hbtn-solid{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-weight:800}
+.hbtn-solid:hover{opacity:.88;transform:translateY(-1px)}
+.hbtn-ghost{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)!important;color:var(--muted);font-size:12px}
+
+/* ===== HERO BANNER ===== */
+.hero{
+  background:linear-gradient(160deg,rgba(255,179,0,.07) 0%,rgba(255,100,0,.03) 60%,transparent 100%);
+  border-bottom:1px solid var(--border);
+  padding:32px 24px;text-align:center;position:relative;
+}
+.hero-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(255,179,0,.1);border:1px solid rgba(255,179,0,.25);
+  color:var(--gold);font-size:11px;font-weight:700;
+  letter-spacing:2.5px;text-transform:uppercase;
+  padding:5px 14px;border-radius:30px;margin-bottom:12px;
+}
+.hero h1{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(28px,5vw,52px);
+  letter-spacing:3px;line-height:1.05;
+}
+.hero h1 span{
+  -webkit-text-fill-color:transparent;
+  -webkit-background-clip:text;background-clip:text;
+  background-image:linear-gradient(90deg,var(--gold),var(--gold2));
+}
+.hero-sub{font-size:14px;color:var(--muted);margin-top:8px}
+
+/* ===== STATS BAR ===== */
+.stats-bar{
+  max-width:1280px;margin:0 auto;
+  display:flex;align-items:center;gap:24px;
+  padding:14px 24px 0;flex-wrap:wrap;
+}
+.stat{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.stat strong{color:var(--gold);font-weight:800}
+
+/* ===== CATEGORIES ===== */
+.cat-row{
+  max-width:1280px;margin:0 auto;
+  padding:16px 24px 0;
+  display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+}
+.cat-row::-webkit-scrollbar{display:none}
+.cat-btn{
+  padding:7px 18px;border-radius:30px;
+  font-family:'Nunito',sans-serif;font-size:13px;font-weight:600;
+  cursor:pointer;white-space:nowrap;transition:all .2s;
+  background:var(--surface2);color:#999;border:1px solid transparent;
+}
+.cat-btn:hover{background:rgba(255,179,0,.1);color:var(--gold)}
+.cat-btn.active{
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:#000;font-weight:800;border-color:transparent;
+}
+
+/* ===== DEALS GRID ===== */
+.main{max-width:1280px;margin:0 auto;padding:22px 24px 70px}
+#dealsGrid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(295px,1fr));
+  gap:18px;
+}
+
+/* ===== DEAL CARD ===== */
+.deal-card{
+  background:var(--surface);
+  border:1px solid rgba(255,255,255,.065);
+  border-radius:var(--radius);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  transition:all .25s ease;
+  animation:fadeUp .45s ease both;
+  position:relative;
+}
+.deal-card:hover{
+  border-color:rgba(255,179,0,.35);
+  transform:translateY(-5px);
+  box-shadow:0 24px 50px rgba(0,0,0,.45),0 0 0 1px rgba(255,179,0,.1);
+}
+
+/* Card top strip */
+.card-strip{height:3px;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+
+/* Card header */
+.card-head{
+  padding:18px 18px 12px;
+  display:flex;gap:13px;align-items:flex-start;
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.card-img-wrap{
+  width:100%;height:200px;overflow:hidden;
+  background:#1a1a1a;
+  position:relative;border-bottom:1px solid rgba(255,255,255,.05);
+}
+.card-img-wrap img{
+  width:100%;height:100%;object-fit:contain;
+  padding:10px;transition:transform .4s ease;
+}
+.deal-card:hover .card-img-wrap img{transform:scale(1.05)}
+.card-img-wrap .no-img{
+  width:100%;height:100%;display:flex;align-items:center;
+  justify-content:center;font-size:56px;
+  background:linear-gradient(135deg,rgba(255,179,0,.07),rgba(255,100,0,.03));
+}
+.card-icon{
+  width:58px;height:58px;border-radius:13px;flex-shrink:0;
+  background:linear-gradient(135deg,rgba(255,179,0,.12),rgba(255,100,0,.06));
+  border:1px solid rgba(255,179,0,.14);
+  display:flex;align-items:center;justify-content:center;
+  font-size:28px;
+}
+.card-meta{flex:1;min-width:0}
+.tag-row{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
+.tag{
+  font-size:9.5px;font-weight:800;padding:2px 9px;border-radius:20px;
+  letter-spacing:.5px;text-transform:uppercase;
+}
+.tag-cat{background:rgba(255,179,0,.12);color:var(--gold);border:1px solid rgba(255,179,0,.22)}
+.tag-badge{background:rgba(255,80,0,.12);color:#ff7755;border:1px solid rgba(255,80,0,.22)}
+.tag-new{background:rgba(0,230,118,.1);color:var(--green);border:1px solid rgba(0,230,118,.2)}
+.card-title{font-weight:800;font-size:15px;line-height:1.35;color:#fff}
+
+/* Body */
+.card-body{padding:12px 18px 0}
+.card-desc{font-size:13px;color:var(--muted);line-height:1.6}
+
+/* Price row */
+.price-row{
+  padding:14px 18px 0;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.deal-price{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:32px;letter-spacing:1px;
+  color:var(--gold);line-height:1;
+}
+.orig-price{font-size:14px;color:#555;text-decoration:line-through}
+.disc-badge{
+  padding:3px 10px;border-radius:20px;font-size:12px;font-weight:800;
+  background:rgba(0,230,118,.1);color:var(--green);
+  border:1px solid rgba(0,230,118,.2);
+}
+.post-time{margin-left:auto;font-size:11px;color:#444}
+.save-line{padding:4px 18px 0;font-size:12px;color:var(--green);font-weight:700}
+
+/* Card actions */
+.card-actions{padding:14px 18px 18px;margin-top:auto;display:flex;gap:8px}
+.btn-amazon{
+  flex:1;padding:12px;border-radius:10px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  border:none;color:#000;font-weight:800;font-size:14px;
+  cursor:pointer;text-decoration:none;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  font-family:'Nunito',sans-serif;transition:all .2s;
+}
+.btn-amazon:hover{opacity:.88;transform:translateY(-1px)}
+.btn-icon{
+  padding:11px 13px;border-radius:10px;font-size:15px;
+  cursor:pointer;transition:all .2s;font-family:'Nunito',sans-serif;
+  display:none;/* hidden unless admin */
+}
+.btn-edit{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:#ccc}
+.btn-edit:hover{background:rgba(255,255,255,.14)}
+.btn-del{background:rgba(255,60,60,.08);border:1px solid rgba(255,60,60,.18);color:#ff6666}
+.btn-del:hover{background:rgba(255,60,60,.18)}
+body.admin-on .btn-icon{display:flex;align-items:center;justify-content:center}
+
+/* ===== EMPTY STATE ===== */
+.empty{
+  grid-column:1/-1;text-align:center;
+  padding:80px 20px;color:#444;
+}
+.empty .em{font-size:56px;margin-bottom:14px}
+.empty p{font-size:18px;font-weight:600}
+.empty small{font-size:13px;color:#333;display:block;margin-top:6px}
+
+/* ===== MODALS ===== */
+.overlay{
+  display:none;position:fixed;inset:0;z-index:500;
+  background:rgba(0,0,0,.82);backdrop-filter:blur(12px);
+  align-items:center;justify-content:center;padding:20px;
+}
+.overlay.show{display:flex}
+.modal{
+  background:#111;
+  border:1px solid rgba(255,179,0,.2);
+  border-radius:20px;padding:30px;
+  width:100%;max-height:90vh;overflow-y:auto;
+  box-shadow:0 40px 100px rgba(0,0,0,.7);
+  animation:fadeUp .3s ease;
+  scrollbar-width:thin;
+}
+.modal.sm{max-width:360px;text-align:center}
+.modal.lg{max-width:580px}
+.modal-icon{font-size:48px;margin-bottom:10px}
+.modal-title{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px;margin-bottom:4px}
+.modal-sub{font-size:13px;color:var(--muted);margin-bottom:22px}
+
+/* Form */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.fgrid .full{grid-column:1/-1}
+.flabel{display:block;font-size:11px;font-weight:800;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:5px}
+.finput{
+  width:100%;padding:11px 14px;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,179,0,.16);
+  border-radius:9px;color:#f2f2f2;
+  font-size:14px;font-family:'Nunito',sans-serif;
+  outline:none;transition:border .2s;
+}
+.finput:focus{border-color:rgba(255,179,0,.5)}
+.finput::placeholder{color:#444}
+textarea.finput{resize:vertical}
+select.finput{cursor:pointer}
+select.finput option{background:#1a1a1a}
+
+/* Emoji picker */
+.emoji-grid{display:flex;flex-wrap:wrap;gap:6px}
+.ep-btn{
+  width:38px;height:38px;border-radius:8px;font-size:18px;
+  border:1px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.04);
+  cursor:pointer;transition:all .15s;
+  display:flex;align-items:center;justify-content:center;
+}
+.ep-btn:hover,.ep-btn.sel{border-color:var(--gold);background:rgba(255,179,0,.14)}
+
+/* Discount preview */
+.disc-preview{
+  padding:10px 16px;border-radius:9px;
+  background:rgba(0,230,118,.07);border:1px solid rgba(0,230,118,.18);
+  color:var(--green);font-size:13px;font-weight:700;
+  margin-top:6px;display:none;
+}
+
+/* Modal buttons */
+.mactions{display:flex;gap:10px;margin-top:20px}
+.btn-submit{
+  flex:1;padding:13px;border-radius:10px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  border:none;color:#000;font-weight:800;font-size:15px;
+  cursor:pointer;font-family:'Nunito',sans-serif;transition:opacity .2s;
+}
+.btn-submit:hover{opacity:.9}
+.btn-cancel{
+  padding:13px 20px;border-radius:10px;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);
+  color:var(--muted);cursor:pointer;
+  font-size:14px;font-family:'Nunito',sans-serif;
+}
+.hint{font-size:11px;color:#444;margin-top:10px}
+
+/* ===== TOAST ===== */
+#toast{
+  position:fixed;bottom:28px;right:28px;z-index:9000;
+  padding:13px 22px;border-radius:12px;
+  font-weight:700;font-size:14px;
+  pointer-events:none;opacity:0;
+  transition:opacity .3s,transform .3s;
+  transform:translateY(10px);
+}
+#toast.show{opacity:1;transform:translateY(0)}
+#toast.success{background:var(--gold);color:#000}
+#toast.error{background:var(--red);color:#fff}
+
+/* ===== FOOTER ===== */
+footer{
+  border-top:1px solid var(--border);
+  padding:28px 24px;text-align:center;
+  color:#383838;font-size:13px;
+}
+footer .fname{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:22px;letter-spacing:3px;color:var(--gold);
+  display:block;margin-bottom:6px;
+}
+footer .disc{font-size:11px;opacity:.5;margin-top:8px}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(22px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:700px){
+  .header-inner{flex-wrap:wrap;height:auto;padding:12px 16px;gap:10px}
+  .search-box{order:3;max-width:100%;flex:1 0 100%}
+  #sortSel{display:none}
+  .fgrid{grid-template-columns:1fr}
+  .fgrid .full{grid-column:1}
+  #dealsGrid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+
+<!-- ═══════════════ HEADER ═══════════════ -->
+<header>
+  <div class="header-inner">
+
+    <!-- Logo -->
+    <a class="logo" href="#">
+      <div class="logo-badge">🏹</div>
+      <div class="logo-words">
+        <div class="top">Deal<span>Hunt</span></div>
+        <div class="bot">Amazon Deals</div>
+      </div>
+    </a>
+
+    <!-- Search -->
+    <div class="search-box">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input id="searchInput" type="text" placeholder="Search deals…" oninput="render()"/>
+    </div>
+
+    <!-- Sort -->
+    <select id="sortSel" onchange="render()">
+      <option value="newest">🕐 Newest</option>
+      <option value="discount">🔥 Most % Off</option>
+      <option value="price">💰 Lowest Price</option>
+    </select>
+
+    <!-- Admin controls -->
+    <button class="hbtn hbtn-outline" id="btnLogin" onclick="showLogin()">🔐 Admin</button>
+    <button class="hbtn hbtn-solid"   id="btnPost"  onclick="openAdd()" style="display:none">+ Post Deal</button>
+    <button class="hbtn hbtn-ghost"   id="btnExit"  onclick="exitAdmin()" style="display:none">Exit</button>
+
+  </div>
+</header>
+
+<!-- ═══════════════ HERO ═══════════════ -->
+<section class="hero">
+  <div class="hero-tag">🏹 Handpicked Daily</div>
+  <h1>Amazon <span>Great Deals</span><br>Updated Every Day</h1>
+  <p class="hero-sub" id="heroSub">Loading…</p>
+</section>
+
+<!-- ═══════════════ STATS + CATS ═══════════════ -->
+<div class="stats-bar" id="statsBar"></div>
+<div class="cat-row" id="catRow"></div>
+
+<!-- ═══════════════ DEALS GRID ═══════════════ -->
+<div class="main">
+  <div id="dealsGrid"></div>
+</div>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<footer>
+  <span class="fname">🏹 DealHunt</span>
+  <div>We hunt the best Amazon deals so you don't have to.</div>
+  <div class="disc">* Prices &amp; availability subject to change on Amazon. Clicking any deal redirects to Amazon.</div>
+</footer>
+
+<!-- ═══════════════ ADMIN LOGIN MODAL ═══════════════ -->
+<div class="overlay" id="loginOverlay">
+  <div class="modal sm">
+    <div class="modal-icon">🔐</div>
+    <div class="modal-title">Admin Login</div>
+    <div class="modal-sub">Enter your password to post &amp; manage deals</div>
+    <label class="flabel">Password</label>
+    <input class="finput" type="password" id="passInput" placeholder="••••••••••"
+      onkeydown="if(event.key==='Enter')doLogin()"/>
+    <div class="mactions" style="margin-top:14px">
+      <button class="btn-submit" onclick="doLogin()">Login →</button>
+      <button class="btn-cancel" onclick="closeOverlay('loginOverlay')">Cancel</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════ POST / EDIT DEAL MODAL ═══════════════ -->
+<div class="overlay" id="dealOverlay">
+  <div class="modal lg">
+    <div class="modal-title" id="formHeading">➕ Post New Deal</div>
+    <div class="modal-sub">Fill in the details — all saved automatically</div>
+
+    <div class="fgrid">
+      <div class="full">
+        <label class="flabel">Product Title *</label>
+        <input class="finput" id="fTitle" placeholder="e.g. boAt Rockerz 450 Headphones" oninput="calcDisc()"/>
+      </div>
+      <div class="full">
+        <label class="flabel">Short Description</label>
+        <textarea class="finput" id="fDesc" rows="2" placeholder="Brief product description…"></textarea>
+      </div>
+      <div>
+        <label class="flabel">Original Price (₹)</label>
+        <input class="finput" id="fOrig" type="number" min="0" placeholder="2990" oninput="calcDisc()"/>
+      </div>
+      <div>
+        <label class="flabel">Deal Price (₹) *</label>
+        <input class="finput" id="fDeal" type="number" min="0" placeholder="999" oninput="calcDisc()"/>
+      </div>
+      <div>
+        <label class="flabel">Category</label>
+        <select class="finput" id="fCat">
+          <option>Electronics</option><option>Kitchen</option><option>Wearables</option>
+          <option>Fashion</option><option>Books</option><option>Sports</option>
+          <option>Home</option><option>Beauty</option><option>Toys</option>
+          <option>Gaming</option><option>Other</option>
+        </select>
+      </div>
+      <div>
+        <label class="flabel">Deal Badge</label>
+        <select class="finput" id="fBadge">
+          <option>🔥 HOT</option><option>⚡ LIGHTNING</option><option>🏷️ DEAL</option>
+          <option>🎯 BEST BUY</option><option>💎 PREMIUM</option><option>🆕 NEW</option>
+        </select>
+      </div>
+      <div class="full">
+        <label class="flabel">Amazon Product Link *</label>
+        <input class="finput" id="fLink" type="url" placeholder="https://www.amazon.in/dp/..."/>
+      </div>
+      <div class="full">
+        <label class="flabel">Product Image URL (paste image link from Amazon)</label>
+        <input class="finput" id="fImg" type="url" placeholder="https://m.media-amazon.com/images/..." oninput="previewImg()"/>
+        <div id="imgPreviewWrap" style="display:none;margin-top:10px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,179,0,.2);background:#1a1a1a;height:160px;display:none;align-items:center;justify-content:center;">
+          <img id="imgPreview" src="" alt="preview" style="max-height:160px;max-width:100%;object-fit:contain;padding:8px;display:none;"/>
+          <span id="imgPreviewErr" style="color:#555;font-size:13px;display:none">⚠️ Could not load image — check the URL</span>
+        </div>
+      </div>
+      <div class="full">
+        <label class="flabel">Fallback Emoji Icon (shown if no image)</label>
+        <div class="emoji-grid" id="emojiGrid"></div>
+      </div>
+    </div>
+
+    <div class="disc-preview" id="discPreview"></div>
+
+    <div class="mactions">
+      <button class="btn-submit" id="btnSubmit" onclick="submitDeal()">Post Deal 🚀</button>
+      <button class="btn-cancel" onclick="closeOverlay('dealOverlay')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TOAST ═══════════════ -->
+<div id="toast"></div>
+
+<!-- ═══════════════ SCRIPT ═══════════════ -->
+<script>
+// ─── CONFIG ──────────────────────────────────────────
+const STORAGE_KEY   = 'dealhunt_deals_v3';
+const ADMIN_PASSWORD = 'dealhunt123';
+const EMOJIS = ['🛒','📱','💻','🎮','📸','🎧','⌚','👟','👗','🏠','🍳','📚','🎯','💄','🏋️','🧸','🔌','🖥️','🎵','✈️','🛵','🎒','🪴','🧴','🥗','🍕','🎪','🧲','🪑','🎁'];
+const CATS = ['All','Electronics','Kitchen','Wearables','Fashion','Books','Sports','Home','Beauty','Toys','Gaming','Other'];
+
+// ─── SAMPLE DEALS ─────────────────────────────────────
+const SAMPLES = [
+  {
+    id:'d1',
+    title:'boAt Rockerz 450 Bluetooth Headphones',
+    description:'On-ear wireless with 15-hr battery, deep bass, super-soft earcushions. Perfect for music & calls.',
+    originalPrice:2990,dealPrice:999,discount:67,
+    category:'Electronics',badge:'🔥 HOT',image:'🎧',
+    link:'https://www.amazon.in/s?k=boat+rockerz+450',
+    at:new Date(Date.now()-2*3600000).toISOString()
+  },
+  {
+    id:'d2',
+    title:'Instant Pot Duo 7-in-1 Electric Pressure Cooker',
+    description:'Replaces 7 kitchen appliances — pressure cook, slow cook, rice, steam, sauté, yogurt & warm.',
+    originalPrice:8999,dealPrice:4499,discount:50,
+    category:'Kitchen',badge:'⚡ LIGHTNING',image:'🍲',
+    link:'https://www.amazon.in/s?k=instant+pot+duo',
+    at:new Date(Date.now()-5*3600000).toISOString()
+  },
+  {
+    id:'d3',
+    title:'Noise ColorFit Pro 4 Smartwatch',
+    description:'1.72″ AMOLED display, SpO2, 100+ sports modes, 7-day battery. Stylish & feature-packed.',
+    originalPrice:5999,dealPrice:2499,discount:58,
+    category:'Wearables',badge:'🏷️ DEAL',image:'⌚',
+    link:'https://www.amazon.in/s?k=noise+colorfit+pro+4',
+    at:new Date(Date.now()-1*3600000).toISOString()
+  },
+  {
+    id:'d4',
+    title:'OnePlus Nord Buds 2 TWS Earbuds',
+    description:'12.4mm drivers, ANC, 36-hr total playback, IP55 rated. Crystal clear sound at unbeatable value.',
+    originalPrice:3999,dealPrice:1799,discount:55,
+    category:'Electronics',badge:'🎯 BEST BUY',image:'🎧',
+    link:'https://www.amazon.in/s?k=oneplus+nord+buds+2',
+    at:new Date(Date.now()-3*3600000).toISOString()
+  },
+];
+
+// ─── STATE ─────────────────────────────────────────────
+let deals        = loadDeals();
+let activeCat    = 'All';
+let adminOn      = false;
+let editId       = null;
+let selEmoji     = '🛒';
+let toastTimer   = null;
+
+// ─── PERSISTENCE ───────────────────────────────────────
+function loadDeals(){
+  try{
+    const r = localStorage.getItem(STORAGE_KEY);
+    return r ? JSON.parse(r) : SAMPLES;
+  }catch{ return SAMPLES; }
+}
+function save(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(deals)); }
+
+// ─── BOOT ──────────────────────────────────────────────
+buildCats();
+buildEmojiGrid();
+render();
+
+// ─── CATEGORIES ────────────────────────────────────────
+function buildCats(){
+  document.getElementById('catRow').innerHTML = CATS.map(c=>
+    `<button class="cat-btn${c===activeCat?' active':''}" onclick="setCat('${c}')">${c}</button>`
+  ).join('');
+}
+function setCat(c){ activeCat=c; buildCats(); render(); }
+
+// ─── RENDER ────────────────────────────────────────────
+function timeAgo(iso){
+  const s=(Date.now()-new Date(iso))/1000;
+  if(s<60) return 'just now';
+  if(s<3600) return Math.floor(s/60)+'m ago';
+  if(s<86400) return Math.floor(s/3600)+'h ago';
+  return Math.floor(s/86400)+'d ago';
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function render(){
+  const q   = document.getElementById('searchInput').value.toLowerCase().trim();
+  const srt = document.getElementById('sortSel').value;
+  const grid= document.getElementById('dealsGrid');
+
+  let list = deals
+    .filter(d=> activeCat==='All' || d.category===activeCat)
+    .filter(d=> !q || d.title.toLowerCase().includes(q) || (d.description||'').toLowerCase().includes(q));
+
+  list.sort((a,b)=>{
+    if(srt==='newest')   return new Date(b.at)-new Date(a.at);
+    if(srt==='discount') return b.discount-a.discount;
+    if(srt==='price')    return a.dealPrice-b.dealPrice;
+    return 0;
+  });
+
+  // Update hero sub
+  document.getElementById('heroSub').textContent =
+    `${deals.length} active deal${deals.length!==1?'s':''} · Showing ${list.length} · Click any deal to buy on Amazon`;
+
+  // Stats bar
+  const maxDisc = deals.length ? Math.max(...deals.map(d=>d.discount)) : 0;
+  const avgSave = deals.length
+    ? Math.round(deals.filter(d=>d.originalPrice>0).reduce((s,d)=>s+(d.originalPrice-d.dealPrice),0)/(deals.filter(d=>d.originalPrice>0).length||1))
+    : 0;
+  document.getElementById('statsBar').innerHTML =
+    `<div class="stat">🎯 <strong>${deals.length}</strong> Deals Live</div>
+     <div class="stat">🔥 Up to <strong>${maxDisc}%</strong> Off</div>
+     <div class="stat">💰 Avg saving <strong>₹${avgSave.toLocaleString('en-IN')}</strong></div>`;
+
+  if(!list.length){
+    grid.innerHTML=`<div class="empty"><div class="em">🔍</div><p>No deals found</p><small>Try a different search or category</small></div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map((d,i)=>{
+    const saving = d.originalPrice>0 ? d.originalPrice-d.dealPrice : 0;
+    const isNew  = (Date.now()-new Date(d.at))<3600000; // < 1hr
+    const imgHtml = d.imgUrl
+      ? `<div class="card-img-wrap"><img src="${esc(d.imgUrl)}" alt="${esc(d.title)}" onerror="this.parentElement.innerHTML='<div class=\\'no-img\\'>${d.image}</div>'"/></div>`
+      : `<div class="card-img-wrap"><div class="no-img">${d.image}</div></div>`;
+    return `<div class="deal-card" style="animation-delay:${Math.min(i*.06,0.5)}s">
+      <div class="card-strip"></div>
+      ${imgHtml}
+      <div class="card-head">
+        <div class="card-meta">
+          <div class="tag-row">
+            <span class="tag tag-cat">${esc(d.category)}</span>
+            <span class="tag tag-badge">${esc(d.badge)}</span>
+            ${isNew?'<span class="tag tag-new">🆕 New</span>':''}
+          </div>
+          <div class="card-title">${esc(d.title)}</div>
+        </div>
+      </div>
+      ${d.description?`<div class="card-body"><div class="card-desc">${esc(d.description)}</div></div>`:''}
+      <div class="price-row">
+        <div class="deal-price">₹${Number(d.dealPrice).toLocaleString('en-IN')}</div>
+        ${d.originalPrice>0?`
+          <div class="orig-price">₹${Number(d.originalPrice).toLocaleString('en-IN')}</div>
+          <div class="disc-badge">${d.discount}% OFF</div>
+        `:''}
+        <div class="post-time">${timeAgo(d.at)}</div>
+      </div>
+      ${saving>0?`<div class="save-line">✅ You save ₹${saving.toLocaleString('en-IN')}</div>`:''}
+      <div class="card-actions">
+        <a class="btn-amazon" href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          Buy on Amazon
+        </a>
+        <button class="btn-icon btn-edit" onclick="openEdit('${d.id}')" title="Edit">✏️</button>
+        <button class="btn-icon btn-del"  onclick="deleteDeal('${d.id}')" title="Delete">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── ADMIN ─────────────────────────────────────────────
+function showLogin(){
+  document.getElementById('passInput').value='';
+  showOverlay('loginOverlay');
+  setTimeout(()=>document.getElementById('passInput').focus(),200);
+}
+function doLogin(){
+  if(document.getElementById('passInput').value===ADMIN_PASSWORD){
+    adminOn=true;
+    document.body.classList.add('admin-on');
+    document.getElementById('btnLogin').style.display='none';
+    document.getElementById('btnPost').style.display='block';
+    document.getElementById('btnExit').style.display='block';
+    closeOverlay('loginOverlay');
+    toast('Welcome, Admin! 👋');
+  } else {
+    toast('Wrong password! Try again.','error');
+    document.getElementById('passInput').value='';
+    document.getElementById('passInput').focus();
+  }
+}
+function exitAdmin(){
+  adminOn=false;
+  document.body.classList.remove('admin-on');
+  document.getElementById('btnLogin').style.display='block';
+  document.getElementById('btnPost').style.display='none';
+  document.getElementById('btnExit').style.display='none';
+  toast('Exited admin mode.');
+}
+
+// ─── DEAL FORM ─────────────────────────────────────────
+function buildEmojiGrid(){
+  document.getElementById('emojiGrid').innerHTML = EMOJIS.map(e=>
+    `<button class="ep-btn${e===selEmoji?' sel':''}" onclick="pickEmoji('${e}')">${e}</button>`
+  ).join('');
+}
+function pickEmoji(e){
+  selEmoji=e;
+  document.querySelectorAll('.ep-btn').forEach(b=>b.classList.toggle('sel',b.textContent===e));
+}
+function calcDisc(){
+  const o=+document.getElementById('fOrig').value;
+  const d=+document.getElementById('fDeal').value;
+  const el=document.getElementById('discPreview');
+  if(o>0&&d>0&&o>d){
+    const p=Math.round((o-d)/o*100);
+    el.style.display='block';
+    el.innerHTML=`✅ ${p}% off — saving ₹${(o-d).toLocaleString('en-IN')}`;
+  } else { el.style.display='none'; }
+}
+function openAdd(){
+  if(!adminOn) return;
+  editId=null;
+  document.getElementById('formHeading').textContent='➕ Post New Deal';
+  document.getElementById('btnSubmit').textContent='Post Deal 🚀';
+  clearForm();
+  showOverlay('dealOverlay');
+  setTimeout(()=>document.getElementById('fTitle').focus(),200);
+}
+function openEdit(id){
+  if(!adminOn) return;
+  const d=deals.find(x=>x.id===id); if(!d) return;
+  editId=id;
+  document.getElementById('formHeading').textContent='✏️ Edit Deal';
+  document.getElementById('btnSubmit').textContent='Update Deal ✅';
+  document.getElementById('fTitle').value=d.title;
+  document.getElementById('fDesc').value=d.description||'';
+  document.getElementById('fOrig').value=d.originalPrice||'';
+  document.getElementById('fDeal').value=d.dealPrice;
+  document.getElementById('fCat').value=d.category;
+  document.getElementById('fBadge').value=d.badge;
+  document.getElementById('fLink').value=d.link;
+  document.getElementById('fImg').value=d.imgUrl||'';
+  selEmoji=d.image; buildEmojiGrid(); calcDisc(); previewImg();
+  showOverlay('dealOverlay');
+}
+function clearForm(){
+  ['fTitle','fDesc','fOrig','fDeal','fLink','fImg'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fCat').value='Electronics';
+  document.getElementById('fBadge').value='🔥 HOT';
+  document.getElementById('discPreview').style.display='none';
+  document.getElementById('imgPreview').style.display='none';
+  document.getElementById('imgPreviewErr').style.display='none';
+  document.getElementById('imgPreviewWrap').style.display='none';
+  selEmoji='🛒'; buildEmojiGrid();
+}
+function previewImg(){
+  const url = document.getElementById('fImg').value.trim();
+  const wrap = document.getElementById('imgPreviewWrap');
+  const img  = document.getElementById('imgPreview');
+  const err  = document.getElementById('imgPreviewErr');
+  if(!url){ wrap.style.display='none'; img.style.display='none'; err.style.display='none'; return; }
+  wrap.style.display='flex';
+  img.style.display='block';
+  err.style.display='none';
+  img.src=url;
+  img.onerror=()=>{ img.style.display='none'; err.style.display='block'; };
+  img.onload=()=>{ img.style.display='block'; err.style.display='none'; };
+}
+function submitDeal(){
+  const title = document.getElementById('fTitle').value.trim();
+  const link  = document.getElementById('fLink').value.trim();
+  const dealP = +document.getElementById('fDeal').value;
+  if(!title){toast('Please enter a product title!','error');return;}
+  if(!link){toast('Please enter the Amazon link!','error');return;}
+  if(!dealP){toast('Please enter the deal price!','error');return;}
+  const orig = +document.getElementById('fOrig').value||0;
+  const disc = orig>dealP ? Math.round((orig-dealP)/orig*100) : 0;
+  const entry={
+    id: editId||Date.now().toString(),
+    title,
+    description:document.getElementById('fDesc').value.trim(),
+    originalPrice:orig,dealPrice:dealP,discount:disc,
+    category:document.getElementById('fCat').value,
+    badge:document.getElementById('fBadge').value,
+    image:selEmoji,
+    imgUrl:document.getElementById('fImg').value.trim(),
+    link,
+    at: editId ? deals.find(d=>d.id===editId).at : new Date().toISOString(),
+  };
+  deals = editId ? deals.map(d=>d.id===editId?entry:d) : [entry,...deals];
+  save(); render();
+  closeOverlay('dealOverlay');
+  toast(editId?'Deal updated! ✅':'Deal posted! 🎉');
+  editId=null;
+}
+function deleteDeal(id){
+  if(!confirm('Delete this deal? This cannot be undone.')) return;
+  deals=deals.filter(d=>d.id!==id);
+  save(); render();
+  toast('Deal removed.');
+}
+
+// ─── OVERLAY HELPERS ───────────────────────────────────
+function showOverlay(id){ document.getElementById(id).classList.add('show'); }
+function closeOverlay(id){ document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.overlay').forEach(o=>{
+  o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('show'); });
+});
+
+// ─── TOAST ─────────────────────────────────────────────
+function toast(msg,type='success'){
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.className=type;
+  // force reflow
+  void el.offsetWidth;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),3000);
+}
+</script>
+</body>
+</html>
